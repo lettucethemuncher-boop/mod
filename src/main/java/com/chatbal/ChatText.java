@@ -17,6 +17,10 @@ final class ChatText {
 
 	private static final String AMOUNT = "\\$ ?([0-9](?:[0-9,.]*[0-9])?(?: ?[KMBTQ])?)\\.?";
 
+	// "Steve sent you a teleport request" has no ':' but still starts with a name.
+	private static final Pattern REQUEST = Pattern.compile(
+			"^[^A-Za-z0-9_.:]*(\\.?[A-Za-z0-9_]{2,16}) sent you an? [A-Za-z ]*request");
+
 	// Change these two if DonutSMP words its /bal reply differently.
 	private static final Pattern OTHER_BALANCE =
 			Pattern.compile("^[^A-Za-z0-9_.:]*(\\.?[A-Za-z0-9_]{2,16}) has " + AMOUNT + "$");
@@ -29,8 +33,11 @@ final class ChatText {
 		return raw.replaceAll("\u00a7.", "");
 	}
 
-	/** Finds the player name closest to the first ':' or '\u00bb' in the line, or null. */
+	/** Finds the name in a teleport request, or the one closest to the first ':' or '\u00bb'; else null. */
 	static Name findSender(String plain, Predicate<String> isPlayer) {
+		Matcher request = REQUEST.matcher(plain);
+		if (request.find()) return new Name(request.group(1), request.end(1));
+
 		int colon = plain.indexOf(':');
 		int arrow = plain.indexOf('\u00bb');
 		int separator = colon < 0 ? arrow : arrow < 0 ? colon : Math.min(colon, arrow);
